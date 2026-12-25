@@ -118,7 +118,11 @@ class EncodeWorker {
       }
       encoder.finish();
       file.flushSync();
-      init.reply.send(file.lengthSync());
+      final length = file.lengthSync();
+      // Closed before replying: the isolate is killed once the reply arrives.
+      file.closeSync();
+      file = null;
+      init.reply.send(length);
     } on FileSystemException catch (error) {
       init.reply.send(_DiskError(error.message, error.osError?.errorCode ?? 0));
     } catch (error) {

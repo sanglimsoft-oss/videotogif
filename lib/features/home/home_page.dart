@@ -32,7 +32,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     Widget? page;
     try {
       page = await next();
-    } on Exception {
+    } catch (_) {
+      // Errors too, so that the buttons never stay disabled.
       messenger.showSnackBar(SnackBar(content: Text(failed)));
     }
     if (!mounted) return;
@@ -140,6 +141,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                             library.file(record),
                             fit: BoxFit.cover,
                             cacheWidth: 360,
+                            errorBuilder: (_, _, _) =>
+                                const Icon(Icons.broken_image_outlined),
                           ),
                         ),
                       ),

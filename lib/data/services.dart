@@ -31,7 +31,12 @@ class Device {
     return [for (final file in files) await file.readAsBytes()];
   }
 
-  Future<void> saveToGallery(String path) => Gal.putImage(path);
+  Future<void> saveToGallery(String path) async {
+    // Android 10 and older only write after the permission is asked for. A
+    // refusal surfaces as a GalException from the write itself.
+    if (!await Gal.hasPermission()) await Gal.requestPermission();
+    await Gal.putImage(path);
+  }
 
   Future<void> share(String path, Rect? origin) => SharePlus.instance.share(
     ShareParams(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -11,6 +12,8 @@ import 'package:videotogif/features/editor/crop_editor.dart';
 import 'package:videotogif/features/editor/options_page.dart';
 import 'package:videotogif/features/editor/trim_crop_page.dart';
 import 'package:videotogif/features/home/home_page.dart';
+import 'package:videotogif/features/making/making_page.dart';
+import 'package:videotogif/features/result/result_page.dart';
 import 'package:videotogif/media/frame_source.dart';
 import 'package:videotogif/media/gif_job.dart';
 import 'package:videotogif_core/videotogif_core.dart';
@@ -39,9 +42,35 @@ class _Maker extends GifMaker {
   Future<int> estimate(GifJob job) async => 1234000;
 }
 
-Widget _app(Widget home, Locale locale, Directory folder) => ProviderScope(
+/// Writes a file once [gate] completes, standing in for the encoder.
+class _SlowMaker extends GifMaker {
+  _SlowMaker(this.gate);
+
+  final Completer<void> gate;
+
+  @override
+  Future<int> make(
+    GifJob job,
+    String path, {
+    required void Function(double progress) onProgress,
+    required bool Function() cancelled,
+    Future<void> Function()? retry,
+  }) async {
+    await gate.future;
+    if (cancelled()) throw JobCancelled();
+    File(path).writeAsBytesSync([0]);
+    return 1;
+  }
+}
+
+Widget _app(
+  Widget home,
+  Locale locale,
+  Directory folder, {
+  GifMaker maker = const _Maker(),
+}) => ProviderScope(
   overrides: [
-    makerProvider.overrideWithValue(const _Maker()),
+    makerProvider.overrideWithValue(maker),
     libraryProvider.overrideWith((ref) async => GifLibrary(folder)),
   ],
   child: MaterialApp(
@@ -128,6 +157,75 @@ void main() {
     );
     expect(range.end - range.start, 15000);
     expect(range.end, 30000);
+  });
+
+  GifJob job() => GifJob(
+    source: _Source(),
+    settings: GifSettings(end: const Duration(seconds: 1)),
+  );
+
+  testWidgets('a finished job is listed and shown', (tester) async {
+    final gate = Completer<void>();
+    await tester.pumpWidget(
+      _app(
+        MakingPage(job: job()),
+        const Locale('en'),
+        folder,
+        maker: _SlowMaker(gate),
+      ),
+    );
+    await tester.pump();
+    gate.complete();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ResultPage), findsOneWidget);
+    expect(GifLibrary(folder).load(), hasLength(1));
+  });
+
+  testWidgets('a cancelled job leaves nothing behind', (tester) async {
+    final gate = Completer<void>();
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => MakingPage(job: job())),
+              ),
+              child: const Text('go'),
+            ),
+          ),
+        ),
+        const Locale('en'),
+        folder,
+        maker: _SlowMaker(gate),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Cancel'));
+    // Finishes while the page is still animating away.
+    gate.complete();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('go'), findsOneWidget);
+    expect(find.byType(ResultPage), findsNothing);
+    expect(folder.listSync(), isEmpty);
+  });
+
+  test('a damaged list is rebuilt from the finished files', () {
+    File('${folder.path}/gifs.json').writeAsStringSync('{broken');
+    File('${folder.path}/done.gif').writeAsBytesSync([
+      ...'GIF89a'.codeUnits,
+      4, 0, 3, 0, 0, 0, 0, 0x3b, //
+    ]);
+    File('${folder.path}/cut.gif').writeAsBytesSync([
+      ...'GIF89a'.codeUnits,
+      4, 0, 3, 0, 0, 0, 0, 0, //
+    ]);
+    final record = GifLibrary(folder).load().single;
+    expect((record.name, record.width, record.height), ('done.gif', 4, 3));
   });
 
   test('the library keeps the newest GIF first and deletes files', () {

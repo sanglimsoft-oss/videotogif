@@ -188,28 +188,41 @@ class _OptionsPageState extends ConsumerState<OptionsPage> {
     final size = job.size;
     final source = _source;
     final estimate = _estimate;
+    // Slowing down can ask for more than a GIF is allowed to last.
+    final cut =
+        source is! PhotoSource &&
+        (_settings.end - _settings.start).inMilliseconds / _settings.speed >
+            maxGifDuration.inMilliseconds;
+    final used = Duration(
+      milliseconds: (maxGifDuration.inMilliseconds * _settings.speed).round(),
+    );
     return Scaffold(
       appBar: AppBar(title: Text(tr(context, 'Options', '설정'))),
       body: SafeArea(
         child: LayoutBuilder(
+          // With the keyboard up on a short screen only the fields stay. The
+          // children keep their places so that the text field keeps focus.
           builder: (context, box) => Column(
             children: [
               SizedBox(
-                height: box.maxHeight * 0.3,
+                height: box.maxHeight < 320 ? 0 : box.maxHeight * 0.3,
                 child: JobPreview(job: job),
               ),
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text(
-                  '${size.width}×${size.height} · '
-                  '${job.frames.length} ${tr(context, 'frames', '프레임')} · '
-                  '${formatSeconds(job.outputDuration)} s · '
-                  '${_estimating
-                      ? tr(context, 'estimating…', '크기 계산 중…')
-                      : estimate == null
-                      ? tr(context, 'size unknown', '크기 알 수 없음')
-                      : '${tr(context, 'about', '약')} ${formatBytes(estimate)}'}',
-                  textAlign: TextAlign.center,
+              Offstage(
+                offstage: box.maxHeight < 320,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(
+                    '${size.width}×${size.height} · '
+                    '${job.frames.length} ${tr(context, 'frames', '프레임')} · '
+                    '${formatSeconds(job.outputDuration)} s · '
+                    '${_estimating
+                        ? tr(context, 'estimating…', '크기 계산 중…')
+                        : estimate == null
+                        ? tr(context, 'size unknown', '크기 알 수 없음')
+                        : '${tr(context, 'about', '약')} ${formatBytes(estimate)}'}',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
               const Divider(height: 1),
@@ -241,6 +254,17 @@ class _OptionsPageState extends ConsumerState<OptionsPage> {
                           () => _settings = _settings.copyWith(maxWidth: v),
                         ),
                       ),
+                      if (cut)
+                        Text(
+                          tr(
+                            context,
+                            'A GIF lasts up to 15 s: only the first '
+                                '${formatSeconds(used)} s of the range are '
+                                'used.',
+                            'GIF는 최대 15초라서 구간의 앞 '
+                                '${formatSeconds(used)}초만 사용합니다.',
+                          ),
+                        ),
                       if (source is PhotoSource) ...[
                         _choices(
                           tr(context, 'Time per photo', '사진당 시간'),
@@ -353,17 +377,20 @@ class _OptionsPageState extends ConsumerState<OptionsPage> {
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => MakingPage(job: _job),
+              Offstage(
+                offstage: box.maxHeight < 320,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => MakingPage(job: _job),
+                        ),
                       ),
+                      child: Text(tr(context, 'Make GIF', 'GIF 만들기')),
                     ),
-                    child: Text(tr(context, 'Make GIF', 'GIF 만들기')),
                   ),
                 ),
               ),

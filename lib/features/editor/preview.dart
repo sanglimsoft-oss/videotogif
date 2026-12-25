@@ -56,6 +56,7 @@ class _JobPreviewState extends State<JobPreview> {
 
   Future<void> _load() async {
     final generation = ++_generation;
+    _failed = false;
     final job = widget.job;
     final frames = job.frames;
     final picked = spread(frames.length, _count);

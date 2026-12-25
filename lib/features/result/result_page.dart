@@ -77,7 +77,14 @@ class ResultPage extends ConsumerWidget {
     );
     if (ok != true || !context.mounted) return;
     final navigator = Navigator.of(context);
-    await ref.read(recentProvider.notifier).remove(record);
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = tr(context, 'Could not delete.', '삭제하지 못했습니다.');
+    try {
+      await ref.read(recentProvider.notifier).remove(record);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
+      return;
+    }
     navigator.pop();
   }
 
@@ -110,7 +117,12 @@ class ResultPage extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 child: file == null
                     ? const SizedBox.shrink()
-                    : Image.file(file, fit: BoxFit.contain),
+                    : Image.file(
+                        file,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) =>
+                            const Icon(Icons.broken_image_outlined, size: 48),
+                      ),
               ),
             ),
             Text(

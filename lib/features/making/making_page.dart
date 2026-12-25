@@ -34,13 +34,19 @@ class _MakingPageState extends ConsumerState<MakingPage> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: () => _resumed?.complete());
+    _lifecycle = AppLifecycleListener(onResume: _resume);
     _run();
+  }
+
+  void _resume() {
+    final waiting = _resumed;
+    if (waiting != null && !waiting.isCompleted) waiting.complete();
   }
 
   @override
   void dispose() {
     _cancelled = true;
+    _resume();
     _lifecycle?.dispose();
     super.dispose();
   }
@@ -59,9 +65,10 @@ class _MakingPageState extends ConsumerState<MakingPage> {
       _progress = 0;
       _error = null;
     });
+    String? path;
     try {
       final library = await ref.read(libraryProvider.future);
-      final path = library.newPath();
+      path = library.newPath();
       final job = widget.job;
       final bytes = await ref
           .read(makerProvider)
@@ -81,19 +88,21 @@ class _MakingPageState extends ConsumerState<MakingPage> {
         height: job.size.height,
         bytes: bytes,
       );
-      if (!mounted) {
+      if (!mounted || _cancelled) {
         // Cancelled just as it finished.
         File(path).deleteSync();
         return;
       }
       await ref.read(recentProvider.notifier).add(record);
-      if (!mounted) return;
+      if (!mounted || _cancelled) return;
       await Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(builder: (_) => ResultPage(record: record)),
       );
     } on JobCancelled {
       // The page is already closing.
     } catch (error) {
+      // A file that did not reach the list would only take up space.
+      if (path != null && File(path).existsSync()) File(path).deleteSync();
       if (mounted) setState(() => _error = error);
     }
   }
@@ -101,6 +110,19 @@ class _MakingPageState extends ConsumerState<MakingPage> {
   @override
   Widget build(BuildContext context) {
     final error = _error;
+    // The page stays mounted while it animates away, so leaving it has to
+    // cancel at once or a finishing job would replace the page underneath.
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) return;
+        _cancelled = true;
+        _resume();
+      },
+      child: _page(context, error),
+    );
+  }
+
+  Widget _page(BuildContext context, Object? error) {
     return Scaffold(
       appBar: AppBar(title: Text(tr(context, 'Making GIF', '만드는 중'))),
       body: SafeArea(
