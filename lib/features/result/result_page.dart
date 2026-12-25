@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gal/gal.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/tr.dart';
 import '../../data/gif_library.dart';
@@ -109,12 +110,30 @@ class ResultPage extends ConsumerWidget {
           ),
         ],
       ),
+      bottomNavigationBar: ActionDock(
+        action: ActionDot(
+          icon: Icons.save_alt,
+          tooltip: tr(context, 'Save', '저장'),
+          onPressed: file == null ? null : () => _save(context, ref, file.path),
+        ),
+        title: tr(context, 'Save', '저장'),
+        onTap: file == null ? null : () => _save(context, ref, file.path),
+        trailing: Builder(
+          builder: (context) => IconButton(
+            tooltip: tr(context, 'Share', '공유'),
+            icon: const Icon(Icons.ios_share),
+            onPressed: file == null
+                ? null
+                : () => _share(context, ref, file.path),
+          ),
+        ),
+      ),
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(SlGap.m),
                 child: file == null
                     ? const SizedBox.shrink()
                     : Image.file(
@@ -125,34 +144,10 @@ class ResultPage extends ConsumerWidget {
                       ),
               ),
             ),
-            Text(
-              '${record.width}×${record.height} · ${formatBytes(record.bytes)}',
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: file == null
-                          ? null
-                          : () => _save(context, ref, file.path),
-                      child: Text(tr(context, 'Save', '저장')),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Builder(
-                      builder: (context) => OutlinedButton(
-                        onPressed: file == null
-                            ? null
-                            : () => _share(context, ref, file.path),
-                        child: Text(tr(context, 'Share', '공유')),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            HeroNumber(
+              formatBytes(record.bytes).split(' ').first,
+              unit: formatBytes(record.bytes).split(' ').last,
+              caption: '${record.width}×${record.height}',
             ),
           ],
         ),

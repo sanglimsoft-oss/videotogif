@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/app_info.dart';
 import '../../core/tr.dart';
@@ -73,33 +74,35 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
         ],
       ),
+      bottomNavigationBar: ActionDock(
+        action: ActionDot(
+          icon: Icons.movie_outlined,
+          tooltip: tr(context, 'From video', '동영상에서'),
+          onPressed: _opening ? null : _video,
+        ),
+        title: tr(context, 'From video', '동영상에서'),
+        onTap: _opening ? null : _video,
+        trailing: IconButton(
+          tooltip: tr(context, 'From photos', '사진에서'),
+          icon: const Icon(Icons.photo_library_outlined),
+          onPressed: _opening ? null : _photos,
+        ),
+      ),
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
             SliverPadding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(SlGap.m),
               sliver: SliverList.list(
                 children: [
-                  FilledButton.icon(
-                    onPressed: _opening ? null : _video,
-                    icon: const Icon(Icons.movie_outlined),
-                    label: Text(tr(context, 'From video', '동영상에서')),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: _opening ? null : _photos,
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: Text(tr(context, 'From photos', '사진에서')),
-                  ),
                   if (_opening) const LinearProgressIndicator(),
-                  const SizedBox(height: 24),
                   Text(
                     tr(context, 'Recent GIFs', '최근 GIF'),
                     style: theme.textTheme.titleMedium,
                   ),
                   if (recent.isEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 12),
+                      padding: const EdgeInsets.only(top: SlGap.s),
                       child: Text(
                         tr(
                           context,
@@ -114,12 +117,12 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
             if (library != null)
               SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: SlGap.m),
                 sliver: SliverGrid.builder(
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 180,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
+                    mainAxisSpacing: SlGap.s,
+                    crossAxisSpacing: SlGap.s,
                   ),
                   itemCount: recent.length,
                   itemBuilder: (context, i) {
@@ -129,14 +132,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                       label:
                           'GIF ${record.width}×${record.height}, '
                           '${formatBytes(record.bytes)}',
-                      child: InkWell(
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => ResultPage(record: record),
+                      child: Card(
+                        child: InkWell(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ResultPage(record: record),
+                            ),
                           ),
-                        ),
-                        child: ColoredBox(
-                          color: theme.colorScheme.surfaceContainerHighest,
                           child: Image.file(
                             library.file(record),
                             fit: BoxFit.cover,

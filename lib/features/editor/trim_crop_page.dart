@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:videotogif_core/videotogif_core.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/tr.dart';
 import '../../media/frame_source.dart';
@@ -146,7 +147,9 @@ class _TrimCropPageState extends State<TrimCropPage> {
     final Widget picture = switch (source) {
       PhotoSource() => Image.memory(source.photos.first, fit: BoxFit.fill),
       _ when player != null => VideoPlayer(player),
-      _ => const ColoredBox(color: Colors.black26),
+      _ => ColoredBox(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      ),
     };
     final ratios = <String, double?>{
       tr(context, 'Original', '원본'): null,
@@ -165,12 +168,22 @@ class _TrimCropPageState extends State<TrimCropPage> {
               : tr(context, 'Crop', '자르기'),
         ),
       ),
+      bottomNavigationBar: ActionDock(
+        action: ActionDot(
+          icon: Icons.arrow_forward,
+          tooltip: tr(context, 'Next', '다음'),
+          onPressed: _next,
+        ),
+        title: tr(context, 'Next', '다음'),
+        caption: '${_crop.width} × ${_crop.height} px',
+        onTap: _next,
+      ),
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(SlGap.m),
                 child: CropEditor(
                   sourceWidth: source.width,
                   sourceHeight: source.height,
@@ -181,15 +194,14 @@ class _TrimCropPageState extends State<TrimCropPage> {
                 ),
               ),
             ),
-            Text('${_crop.width} × ${_crop.height} px'),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: SlGap.s),
               child: Row(
                 children: [
                   for (final e in ratios.entries)
                     Padding(
-                      padding: const EdgeInsets.all(4),
+                      padding: const EdgeInsets.all(SlGap.xs),
                       child: ChoiceChip(
                         label: Text(e.key),
                         selected: _ratio == e.value,
@@ -201,7 +213,7 @@ class _TrimCropPageState extends State<TrimCropPage> {
             ),
             if (video) ...[
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: SlGap.m),
                 child: Text(
                   '${formatSeconds(ms(_range.start))} – '
                   '${formatSeconds(ms(_range.end))} s '
@@ -225,16 +237,6 @@ class _TrimCropPageState extends State<TrimCropPage> {
                 },
               ),
             ],
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _next,
-                  child: Text(tr(context, 'Next', '다음')),
-                ),
-              ),
-            ),
           ],
         ),
       ),

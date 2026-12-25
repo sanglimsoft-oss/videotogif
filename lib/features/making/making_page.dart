@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/tr.dart';
 import '../../data/gif_library.dart';
@@ -128,16 +129,21 @@ class _MakingPageState extends ConsumerState<MakingPage> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(SlGap.l),
             child: Column(
               children: error == null
                   ? [
-                      LinearProgressIndicator(
-                        value: _progress == 0 ? null : _progress,
+                      RingGauge(
+                        progress: _progress,
+                        size: 220,
+                        child: HeroNumber('${(_progress * 100).floor()}%'),
                       ),
-                      const SizedBox(height: 16),
-                      Text('${(_progress * 100).floor()}%'),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: SlGap.m),
+                      // Moves while the colors are picked, before frame one.
+                      if (_progress == 0) ...[
+                        const LinearProgressIndicator(),
+                        const SizedBox(height: SlGap.s),
+                      ],
                       Text(
                         tr(
                           context,
@@ -146,7 +152,7 @@ class _MakingPageState extends ConsumerState<MakingPage> {
                         ),
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: SlGap.l),
                       OutlinedButton(
                         onPressed: () => Navigator.of(context).pop(),
                         child: Text(tr(context, 'Cancel', '취소')),
@@ -154,7 +160,7 @@ class _MakingPageState extends ConsumerState<MakingPage> {
                     ]
                   : [
                       const Icon(Icons.error_outline, size: 48),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: SlGap.m),
                       Text(
                         isStorageFull(error)
                             ? tr(
@@ -173,7 +179,7 @@ class _MakingPageState extends ConsumerState<MakingPage> {
                               ),
                         textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: SlGap.l),
                       FilledButton(
                         onPressed: _run,
                         child: Text(tr(context, 'Try again', '다시 시도')),

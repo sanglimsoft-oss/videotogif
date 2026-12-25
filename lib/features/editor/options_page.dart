@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:videotogif_core/videotogif_core.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/tr.dart';
 import '../../data/services.dart';
@@ -90,6 +91,10 @@ class _OptionsPageState extends ConsumerState<OptionsPage> {
     });
   }
 
+  void _make() =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => MakingPage(job: _job)));
+
   /// Moves the photo at [i] one place earlier.
   Future<void> _movePhoto(int i) async {
     final source = _source as PhotoSource;
@@ -106,13 +111,13 @@ class _OptionsPageState extends ConsumerState<OptionsPage> {
     T selected,
     ValueChanged<T> onSelected,
   ) => Padding(
-    padding: const EdgeInsets.only(top: 12),
+    padding: const EdgeInsets.only(top: SlGap.s),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: Theme.of(context).textTheme.titleSmall),
         Wrap(
-          spacing: 8,
+          spacing: SlGap.s,
           children: [
             for (final e in values.entries)
               ChoiceChip(
@@ -137,19 +142,18 @@ class _OptionsPageState extends ConsumerState<OptionsPage> {
       key: ValueKey('caption$i'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 8),
+        const SizedBox(height: SlGap.s),
         TextFormField(
           initialValue: caption.text,
           maxLength: 60,
           decoration: InputDecoration(
             labelText: '${tr(context, 'Text', '문구')} ${i + 1}',
-            border: const OutlineInputBorder(),
           ),
           onChanged: (v) => update(_captions[i].copyWith(text: v)),
         ),
         Wrap(
-          spacing: 8,
-          runSpacing: 4,
+          spacing: SlGap.s,
+          runSpacing: SlGap.xs,
           children: [
             for (final (position, name) in [
               (CaptionPosition.top, tr(context, 'Top', '위')),
@@ -198,6 +202,15 @@ class _OptionsPageState extends ConsumerState<OptionsPage> {
     );
     return Scaffold(
       appBar: AppBar(title: Text(tr(context, 'Options', '설정'))),
+      bottomNavigationBar: ActionDock(
+        action: ActionDot(
+          icon: Icons.gif_box_outlined,
+          tooltip: tr(context, 'Make GIF', 'GIF 만들기'),
+          onPressed: _make,
+        ),
+        title: tr(context, 'Make GIF', 'GIF 만들기'),
+        onTap: _make,
+      ),
       body: SafeArea(
         child: LayoutBuilder(
           // With the keyboard up on a short screen only the fields stay. The
@@ -208,30 +221,37 @@ class _OptionsPageState extends ConsumerState<OptionsPage> {
                 height: box.maxHeight < 320 ? 0 : box.maxHeight * 0.3,
                 child: JobPreview(job: job),
               ),
-              Offstage(
-                offstage: box.maxHeight < 320,
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Text(
-                    '${size.width}×${size.height} · '
-                    '${job.frames.length} ${tr(context, 'frames', '프레임')} · '
-                    '${formatSeconds(job.outputDuration)} s · '
-                    '${_estimating
-                        ? tr(context, 'estimating…', '크기 계산 중…')
-                        : estimate == null
-                        ? tr(context, 'size unknown', '크기 알 수 없음')
-                        : '${tr(context, 'about', '약')} ${formatBytes(estimate)}'}',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-              const Divider(height: 1),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  padding: const EdgeInsets.fromLTRB(
+                    SlGap.m,
+                    SlGap.s,
+                    SlGap.m,
+                    SlGap.m,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      HeroNumber(
+                        _estimating
+                            ? '…'
+                            : estimate == null
+                            ? '–'
+                            : formatBytes(estimate).split(' ').first,
+                        unit: _estimating || estimate == null
+                            ? null
+                            : formatBytes(estimate).split(' ').last,
+                        caption:
+                            '${_estimating
+                                ? tr(context, 'estimating…', '크기 계산 중…')
+                                : estimate == null
+                                ? tr(context, 'size unknown', '크기 알 수 없음')
+                                : tr(context, 'about', '약 크기')}'
+                            ' · ${size.width}×${size.height} · '
+                            '${job.frames.length} '
+                            '${tr(context, 'frames', '프레임')} · '
+                            '${formatSeconds(job.outputDuration)} s',
+                      ),
                       _choices(
                         tr(context, 'Speed', '속도'),
                         const {
@@ -278,7 +298,7 @@ class _OptionsPageState extends ConsumerState<OptionsPage> {
                           _photoSeconds,
                           (v) => _change(() => _photoSeconds = v),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: SlGap.s),
                         Text(
                           tr(
                             context,
@@ -292,7 +312,7 @@ class _OptionsPageState extends ConsumerState<OptionsPage> {
                             scrollDirection: Axis.horizontal,
                             itemCount: source.photos.length,
                             itemBuilder: (context, i) => Padding(
-                              padding: const EdgeInsets.all(4),
+                              padding: const EdgeInsets.all(SlGap.xs),
                               child: InkWell(
                                 onTap: i == 0 ? null : () => _movePhoto(i),
                                 child: Image.memory(
@@ -374,23 +394,6 @@ class _OptionsPageState extends ConsumerState<OptionsPage> {
                               ),
                       ),
                     ],
-                  ),
-                ),
-              ),
-              Offstage(
-                offstage: box.maxHeight < 320,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => MakingPage(job: _job),
-                        ),
-                      ),
-                      child: Text(tr(context, 'Make GIF', 'GIF 만들기')),
-                    ),
                   ),
                 ),
               ),
