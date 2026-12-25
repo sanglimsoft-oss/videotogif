@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Video to GIF";
+"NSPhotoLibraryAddUsageDescription" = "Used to save the GIFs you make to your photos.";
+"NSPhotoLibraryUsageDescription" = "Used to read the videos and photos you choose.";
