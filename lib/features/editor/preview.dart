@@ -42,6 +42,7 @@ class _JobPreviewState extends State<JobPreview> {
         a.settings.fps != b.settings.fps ||
         a.settings.speed != b.settings.speed ||
         a.settings.reverse != b.settings.reverse ||
+        a.settings.boomerang != b.settings.boomerang ||
         a.photoSeconds != b.photoSeconds) {
       if (a.source != b.source) {
         // Keys are photo indices, which mean something else after a reorder.
