@@ -5,6 +5,10 @@ Open-source app by SanglimSoft (SL 05) for iOS and Android. 한국어 이름: �
 Turn part of a video, or a set of photos, into a GIF. No ads, no watermark, no
 account, no network access for your files.
 
+| Recent GIFs | Crop |
+|---|---|
+| <img src="docs/home.png" width="240" alt="Grid of recently made GIFs"> | <img src="docs/crop.png" width="240" alt="Crop area with fixed ratio choices"> |
+
 ## Features
 
 - Pick up to 15 seconds of a video, or several photos

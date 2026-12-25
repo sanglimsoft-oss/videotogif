@@ -194,19 +194,20 @@ class _TrimCropPageState extends State<TrimCropPage> {
                 ),
               ),
             ),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            Padding(
               padding: const EdgeInsets.symmetric(horizontal: SlGap.s),
-              child: Row(
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: SlGap.s,
                 children: [
                   for (final e in ratios.entries)
-                    Padding(
-                      padding: const EdgeInsets.all(SlGap.xs),
-                      child: ChoiceChip(
-                        label: Text(e.key),
-                        selected: _ratio == e.value,
-                        onSelected: (_) => _setRatio(e.value),
+                    ChoiceChip(
+                      label: Text(e.key),
+                      labelPadding: const EdgeInsets.symmetric(
+                        horizontal: SlGap.xs,
                       ),
+                      selected: _ratio == e.value,
+                      onSelected: (_) => _setRatio(e.value),
                     ),
                 ],
               ),
