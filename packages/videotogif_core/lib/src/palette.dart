@@ -17,30 +17,41 @@ class GifPalette {
   /// The colors in table order.
   final List<int> colors;
 
-  final Map<int, int> _cache = {};
+  // Read for every uncached pixel, so kept as one flat array per channel.
+  late final Int32List _r = _channel(16);
+  late final Int32List _g = _channel(8);
+  late final Int32List _b = _channel(0);
+
+  Int32List _channel(int shift) =>
+      Int32List.fromList([for (final c in colors) c >> shift & 0xff]);
+
+  // A fixed table, one colour per slot: `key + 1`, so that 0 means unused.
+  static const int _slots = 1 << 16;
+  final Int32List _keys = Int32List(_slots);
+  final Uint8List _values = Uint8List(_slots);
 
   /// Index of the color closest to the given channels.
   int nearest(int r, int g, int b) {
     if (colors.isEmpty) throw StateError('The palette is empty.');
     final key = r << 16 | g << 8 | b;
-    final cached = _cache[key];
-    if (cached != null) return cached;
+    // Mixes the channels so that neighbouring colours use different slots.
+    final slot = (key ^ key >> 7 ^ r << 5) & (_slots - 1);
+    if (_keys[slot] == key + 1) return _values[slot];
+    final reds = _r, greens = _g, blues = _b;
     var best = 0;
     var bestDistance = 1 << 30;
-    for (var i = 0; i < colors.length; i++) {
-      final color = colors[i];
-      final dr = r - (color >> 16);
-      final dg = g - (color >> 8 & 0xff);
-      final db = b - (color & 0xff);
+    for (var i = 0; i < reds.length; i++) {
+      final dr = r - reds[i];
+      final dg = g - greens[i];
+      final db = b - blues[i];
       final distance = dr * dr + dg * dg + db * db;
       if (distance < bestDistance) {
         best = i;
         bestDistance = distance;
       }
     }
-    // Bounded so that long animations do not grow without limit.
-    if (_cache.length >= 1 << 16) _cache.clear();
-    return _cache[key] = best;
+    _keys[slot] = key + 1;
+    return _values[slot] = best;
   }
 }
 
