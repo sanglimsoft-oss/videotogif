@@ -76,6 +76,13 @@ class _JobPreviewState extends State<JobPreview> {
         ),
     ];
     _at = 0;
+    // Frames of an earlier speed or frame rate would pile up otherwise.
+    final wanted = {for (final f in _sequence) f.key};
+    _images.removeWhere((key, image) {
+      if (wanted.contains(key)) return false;
+      image.dispose();
+      return true;
+    });
     final crop = job.crop;
     final scale = min(1.0, 320 / max(crop.width, crop.height));
     final size = (
