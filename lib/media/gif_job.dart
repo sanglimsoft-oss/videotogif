@@ -40,8 +40,9 @@ class GifJob {
     if (photos is PhotoSource) {
       final delay = max(2, (photoSeconds * 100 / settings.speed).round());
       final order = [for (var i = 0; i < photos.photos.length; i++) i];
+      final played = settings.reverse ? order.reversed.toList() : order;
       return [
-        for (final i in settings.reverse ? order.reversed : order)
+        for (final i in settings.boomerang ? bounce(played) : played)
           (position: Duration.zero, index: i, delayCs: delay),
       ];
     }

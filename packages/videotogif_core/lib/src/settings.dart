@@ -24,6 +24,7 @@ class GifSettings {
     this.paletteMode = PaletteMode.shared,
     this.dither = true,
     this.loop = true,
+    this.boomerang = false,
   }) {
     if (start.isNegative || end <= start) {
       throw ArgumentError('The range $start to $end is empty or negative.');
@@ -66,6 +67,8 @@ class GifSettings {
             (throw const FormatException('Unknown palette mode.')),
         dither: read<bool>(json, 'dither'),
         loop: read<bool>(json, 'loop'),
+        // Absent in settings saved before the choice existed.
+        boomerang: json['boomerang'] == true,
       );
     } on ArgumentError catch (error) {
       throw FormatException('Invalid settings: $error');
@@ -102,9 +105,17 @@ class GifSettings {
   /// Whether the animation repeats forever.
   final bool loop;
 
+  /// Whether it plays forward and then back.
+  final bool boomerang;
+
   /// The frames these settings ask for.
   FramePlan plan() => planFrames(
-      start: start, end: end, fps: fps, speed: speed, reverse: reverse);
+      start: start,
+      end: end,
+      fps: fps,
+      speed: speed,
+      reverse: reverse,
+      boomerang: boomerang);
 
   /// Returns a copy; [removeCrop] drops the crop area.
   GifSettings copyWith({
@@ -119,6 +130,7 @@ class GifSettings {
     PaletteMode? paletteMode,
     bool? dither,
     bool? loop,
+    bool? boomerang,
   }) =>
       GifSettings(
         start: start ?? this.start,
@@ -131,6 +143,7 @@ class GifSettings {
         paletteMode: paletteMode ?? this.paletteMode,
         dither: dither ?? this.dither,
         loop: loop ?? this.loop,
+        boomerang: boomerang ?? this.boomerang,
       );
 
   /// A JSON map with millisecond precision.
@@ -152,5 +165,6 @@ class GifSettings {
         'palette': paletteMode.name,
         'dither': dither,
         'loop': loop,
+        'boomerang': boomerang,
       };
 }

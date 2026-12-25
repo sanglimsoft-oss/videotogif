@@ -192,14 +192,15 @@ class _OptionsPageState extends ConsumerState<OptionsPage> {
     final size = job.size;
     final source = _source;
     final estimate = _estimate;
-    // Slowing down can ask for more than a GIF is allowed to last.
+    // Slowing down can ask for more than a GIF is allowed to last. Playing
+    // there and back leaves half of that for each way.
+    final longest =
+        maxGifDuration.inMilliseconds ~/ (_settings.boomerang ? 2 : 1);
     final cut =
         source is! PhotoSource &&
         (_settings.end - _settings.start).inMilliseconds / _settings.speed >
-            maxGifDuration.inMilliseconds;
-    final used = Duration(
-      milliseconds: (maxGifDuration.inMilliseconds * _settings.speed).round(),
-    );
+            longest;
+    final used = Duration(milliseconds: (longest * _settings.speed).round());
     return Scaffold(
       appBar: AppBar(title: Text(tr(context, 'Options', '설정'))),
       bottomNavigationBar: ActionDock(
@@ -342,6 +343,18 @@ class _OptionsPageState extends ConsumerState<OptionsPage> {
                         value: _settings.reverse,
                         onChanged: (v) => _change(
                           () => _settings = _settings.copyWith(reverse: v),
+                        ),
+                      ),
+                      SwitchListTile(
+                        key: const Key('boomerang'),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(tr(context, 'Boomerang', '부메랑')),
+                        subtitle: Text(
+                          tr(context, 'Forward, then back', '앞으로 갔다가 되감기'),
+                        ),
+                        value: _settings.boomerang,
+                        onChanged: (v) => _change(
+                          () => _settings = _settings.copyWith(boomerang: v),
                         ),
                       ),
                       SwitchListTile(

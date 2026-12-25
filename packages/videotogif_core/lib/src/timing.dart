@@ -35,13 +35,16 @@ List<int> frameDelays(int count, int fps) {
 /// Plans the frames for the part of a video between [start] and [end].
 ///
 /// [speed] 2 plays twice as fast. The result is cut at [maxGifDuration].
-/// With [reverse] the same pictures are listed last first.
+/// With [reverse] the same pictures are listed last first. With [boomerang]
+/// they then play back again, without repeating either end, and each way gets
+/// half of [maxGifDuration].
 FramePlan planFrames({
   required Duration start,
   required Duration end,
   required int fps,
   double speed = 1,
   bool reverse = false,
+  bool boomerang = false,
 }) {
   if (start.isNegative || end <= start) {
     throw ArgumentError('The range $start to $end is empty or negative.');
@@ -51,9 +54,8 @@ FramePlan planFrames({
   }
   RangeError.checkValueInInterval(fps, 1, maxFps, 'fps');
   var length = (end - start).inMicroseconds / speed;
-  if (length > maxGifDuration.inMicroseconds) {
-    length = maxGifDuration.inMicroseconds.toDouble();
-  }
+  final longest = maxGifDuration.inMicroseconds / (boomerang ? 2 : 1);
+  if (length > longest) length = longest;
   // The tolerance keeps an exact multiple from gaining a frame.
   var count = (length * fps / 1e6 - 1e-6).ceil();
   if (count < 1) count = 1;
@@ -61,6 +63,13 @@ FramePlan planFrames({
     for (var i = 0; i < count; i++)
       start + Duration(microseconds: (i * 1e6 * speed / fps).round()),
   ];
-  return FramePlan(
-      reverse ? times.reversed.toList() : times, frameDelays(count, fps));
+  var order = reverse ? times.reversed.toList() : times;
+  if (boomerang) order = bounce(order);
+  return FramePlan(order, frameDelays(order.length, fps));
 }
+
+/// [frames] followed by the way back, leaving out the first and last.
+List<T> bounce<T>(List<T> frames) => [
+      ...frames,
+      for (var i = frames.length - 2; i > 0; i--) frames[i],
+    ];
