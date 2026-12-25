@@ -53,6 +53,7 @@ void paintCaptions(Canvas canvas, Size size, List<Caption> captions) {
       text: TextSpan(
         text: text,
         style: TextStyle(
+          fontFamily: 'Roboto',
           fontSize: fontSize,
           fontWeight: FontWeight.w700,
           height: 1.15,
